@@ -1,0 +1,446 @@
+﻿<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Сорбон против Зомби — Мобильная Версия</title>
+    <style>
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0813;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* Главный экран */
+        #menu-screen {
+            text-align: center;
+            max-width: 420px;
+            width: 90%;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            padding: 20px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            z-index: 100;
+        }
+        h1 {
+            font-size: 1.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #00c6ff, #9246e6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        /* Рамка для фото ВО ВЕСЬ РОСТ */
+        .main-photo-box {
+            width: 100%;
+            height: 400px; /* Увеличили высоту для ростовой фотографии */
+            border-radius: 16px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+            border: 2px solid #9246e6;
+            background: #111; /* Черный фон, если фото слишком узкое */
+        }
+        .main-photo-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Фото сжимается так, чтобы поместиться ЦЕЛИКОМ во весь рост */
+        }
+        
+        .play-btn {
+            background: linear-gradient(135deg, #ff0055, #9246e6);
+            border: none;
+            color: white;
+            padding: 14px 35px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 0 20px rgba(255, 0, 85, 0.5);
+            width: 100%;
+        }
+
+        /* Экран Игры */
+        #game-screen {
+            display: none;
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #111122;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+        }
+        
+        #canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            aspect-ratio: 16/9;
+            margin-top: 10px;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            background: #141226;
+            display: block;
+            border-bottom: 4px solid #2c2541;
+        }
+
+        /* Мобильное управление */
+        .mobile-controls {
+            position: absolute;
+            bottom: 15px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 20px;
+            width: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .dpad, .action-buttons {
+            display: flex;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(2, 60px);
+            gap: 8px;
+        }
+
+        .ctrl-btn {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(5px);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            touch-action: manipulation;
+        }
+
+        .ctrl-btn:active {
+            background: rgba(0, 198, 255, 0.6);
+            border-color: #00c6ff;
+            transform: scale(0.95);
+        }
+
+        #btn-w { grid-column: 2; grid-row: 1; }
+        #btn-a { grid-column: 1; grid-row: 2; }
+        #btn-s { grid-column: 2; grid-row: 2; }
+        #btn-d { grid-column: 3; grid-row: 2; }
+        #btn-e { grid-column: 3; grid-row: 1; font-size: 0.75rem; background: rgba(146, 70, 230, 0.3); text-transform: uppercase;}
+
+        .action-buttons {
+            align-items: flex-end;
+            margin-bottom: 5px;
+        }
+
+        .shoot-btn {
+            width: 85px;
+            height: 85px;
+            background: linear-gradient(135deg, #ff0055, #ff5500);
+            border: 3px solid rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            color: white;
+            font-size: 1rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+        }
+
+        .shoot-btn:active {
+            background: #ff5500;
+            transform: scale(0.9);
+        }
+
+        .top-bar {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 15px;
+            font-size: 0.9rem;
+            background: rgba(0,0,0,0.4);
+            border-radius: 8px;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- МЕНЮ -->
+    <div id="menu-screen">
+        <h1>Сорбон против Зомби</h1>
+        <div class="main-photo-box">
+            <img src="sorbon.jpg" alt="Сорбон" onerror="this.src='https://images.unsplash.com/photo-1503919545889-aef636e10ad4?q=80&w=500';">
+        </div>
+        <button class="play-btn" onclick="startGame()">ИГРАТЬ</button>
+    </div>
+
+    <!-- ИГРА -->
+    <div id="game-screen">
+        <div class="top-bar">
+            <span id="score-txt">Очки: 0</span>
+            <span id="weapon-txt">Оружие: Пистолет</span>
+        </div>
+        
+        <div id="canvas-container">
+            <canvas id="gameCanvas" width="800" height="450"></canvas>
+        </div>
+
+        <div class="mobile-controls">
+            <div class="dpad">
+                <div class="ctrl-btn" id="btn-w">↑</div>
+                <div class="ctrl-btn" id="btn-a">←</div>
+                <div class="ctrl-btn" id="btn-s">↓</div>
+                <div class="ctrl-btn" id="btn-d">→</div>
+                <div class="ctrl-btn" id="btn-e">Взять</div>
+            </div>
+            <div class="action-buttons">
+                <div class="shoot-btn" id="btn-shoot">ОГОНЬ</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const menuScreen = document.getElementById('menu-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const keys = { w: false, a: false, s: false, d: false, e: false, shoot: false };
+        let player, zombies, bullets, items, score, gameOver, spawnTimer;
+
+        function initGame() {
+            player = {
+                x: 150, y: 310, width: 35, height: 90, originalHeight: 90,
+                speed: 4.5, velY: 0, isJumping: false, isCrouching: false, facingLeft: false,
+                weapon: 'Пистолет', hp: 100
+            };
+            zombies = []; bullets = []; items = []; score = 0; gameOver = false; spawnTimer = 0;
+            if(document.getElementById('score-txt')) document.getElementById('score-txt').innerText = "Очки: 0";
+            if(document.getElementById('weapon-txt')) document.getElementById('weapon-txt').innerText = "Оружие: Пистолет";
+        }
+
+        function startGame() {
+            menuScreen.style.display = 'none';
+            gameScreen.style.display = 'flex';
+            initGame();
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'w' || key === 'ц') keys.w = true;
+            if (key === 'a' || key === 'ф') keys.a = true;
+            if (key === 's' || key === 'ы') keys.s = true;
+            if (key === 'd' || key === 'в') keys.d = true;
+            if (key === 'e' || key === 'у') keys.e = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            const key = e.key.toLowerCase();
+            if (key === 'w' || key === 'ц') keys.w = false;
+            if (key === 'a' || key === 'ф') keys.a = false;
+            if (key === 's' || key === 'ы') keys.s = false;
+            if (key === 'd' || key === 'в') keys.d = false;
+            if (key === 'e' || key === 'у') keys.e = false;
+        });
+
+        canvas.addEventListener('mousedown', () => {
+            if (gameOver) { initGame(); return; }
+            fireWeapon();
+        });
+
+        function bindMobileButton(id, keyName) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                if (gameOver && keyName === 'shoot') { initGame(); return; }
+                keys[keyName] = true;
+                if (keyName === 'shoot') fireWeapon();
+            });
+            btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; });
+        }
+
+        bindMobileButton('btn-w', 'w');
+        bindMobileButton('btn-a', 'a');
+        bindMobileButton('btn-s', 's');
+        bindMobileButton('btn-d', 'd');
+        bindMobileButton('btn-e', 'e');
+        bindMobileButton('btn-shoot', 'shoot');
+
+        function fireWeapon() {
+            let bSpeed = 12;
+            let direction = player.facingLeft ? -1 : 1;
+            let startX = player.facingLeft ? player.x : player.x + player.width;
+            let startY = player.y + 32;
+
+            if (player.weapon === 'Пистолет') {
+                bullets.push({ x: startX, y: startY, vx: direction * bSpeed, vy: 0, color: '#ffeb3b', size: 4, damage: 35 });
+            } else if (player.weapon === 'Автомат') {
+                bullets.push({ x: startX, y: startY, vx: direction * 15, vy: (Math.random() - 0.5) * 1, color: '#ff9800', size: 4, damage: 25 });
+            } else if (player.weapon === 'Лазер') {
+                bullets.push({ x: startX, y: startY, vx: direction * 22, vy: 0, color: '#00ffff', size: 6, damage: 100 });
+            }
+        }
+
+        function gameLoop() {
+            update(); render();
+            if (!gameOver) requestAnimationFrame(gameLoop);
+        }
+
+        function update() {
+            if (gameOver) return;
+
+            if (keys.a && player.x > 0) { player.x -= player.speed; player.facingLeft = true; }
+            if (keys.d && player.x < canvas.width - player.width) { player.x += player.speed; player.facingLeft = false; }
+
+            if (keys.s && !player.isJumping) {
+                player.isCrouching = true; player.height = player.originalHeight * 0.6;
+            } else {
+                player.isCrouching = false; player.height = player.originalHeight;
+            }
+
+            if (keys.w && !player.isJumping && !player.isCrouching) { player.velY = -13; player.isJumping = true; }
+
+            player.velY += 0.6; player.y += player.velY;
+            let groundLevel = 400 - player.height;
+            if (player.y >= groundLevel) { player.y = groundLevel; player.velY = 0; player.isJumping = false; }
+
+            spawnTimer++;
+            if (spawnTimer % 90 === 0) {
+                let fromLeft = Math.random() < 0.5;
+                zombies.push({
+                    x: fromLeft ? -40 : canvas.width + 40, y: 400 - 85, width: 35, height: 85,
+                    speed: 1.2 + Math.random() * 1.5, hp: 100, type: Math.random() < 0.25 ? 'fast' : 'normal'
+                });
+            }
+
+            if (spawnTimer % 350 === 0) {
+                items.push({
+                    x: 150 + Math.random() * (canvas.width - 300), y: 0, width: 30, height: 30,
+                    type: Math.random() < 0.5 ? 'Автомат' : 'Лазер'
+                });
+            }
+
+            items.forEach(item => { if (item.y < 370) item.y += 3; });
+
+            if (keys.e) {
+                items.forEach((item, index) => {
+                    if (Math.abs(player.x - item.x) < 50 && Math.abs(player.y - item.y) < 90) {
+                        player.weapon = item.type; items.splice(index, 1);
+                        document.getElementById('weapon-txt').innerText = "Оружие: " + player.weapon;
+                    }
+                });
+            }
+
+            zombies.forEach((zombie, zIdx) => {
+                if (zombie.type === 'fast') zombie.speed = 2.8;
+                if (zombie.x < player.x) zombie.x += zombie.speed; else zombie.x -= zombie.speed;
+                if (Math.abs(zombie.x - player.x) < 28 && Math.abs(zombie.y - player.y) < player.height) {
+                    player.hp -= 0.6; if (player.hp <= 0) gameOver = true;
+                }
+            });
+
+            bullets.forEach((bullet, bIdx) => {
+                bullet.x += bullet.vx; bullet.y += bullet.vy;
+                zombies.forEach((zombie, zIdx) => {
+                    if (bullet.x > zombie.x && bullet.x < zombie.x + zombie.width &&
+                        bullet.y > zombie.y && bullet.y < zombie.y + zombie.height) {
+                        zombie.hp -= bullet.damage; bullets.splice(bIdx, 1);
+                        if (zombie.hp <= 0) {
+                            zombies.splice(zIdx, 1); score += 10;
+                            document.getElementById('score-txt').innerText = "Очки: " + score;
+                        }
+                    }
+                });
+            });
+            bullets = bullets.filter(b => b.x > -50 && b.x < canvas.width + 50);
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#131124'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#fffbe6'; ctx.beginPath(); ctx.arc(720, 70, 35, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle = '#241e36'; ctx.fillRect(0, 400, canvas.width, 50);
+
+            // РИСУЕМ СОРБОНА ВО ВЕСЬ РОСТ
+            ctx.save();
+            ctx.fillStyle = '#fcd0a1'; ctx.beginPath(); ctx.arc(player.x + player.width/2, player.y + 12, 12, 0, Math.PI*2); ctx.fill(); // Голова
+            ctx.fillStyle = '#111'; let eyeOffset = player.facingLeft ? -4 : 4; ctx.fillRect(player.x + player.width/2 + eyeOffset, player.y + 9, 3, 3); // Глаза
+            ctx.fillStyle = '#3a2d22'; ctx.fillRect(player.x + 5, player.y - 3, 25, 8); ctx.fillRect(player.facingLeft ? player.x + 3 : player.x + 20, player.y + 3, 10, 8); // Волосы
+            
+            ctx.fillStyle = '#161616'; let shirtHeight = player.isCrouching ? 30 : 42; ctx.fillRect(player.x + 2, player.y + 24, player.width - 4, shirtHeight); // Футболка
+            ctx.fillStyle = '#ffffff'; ctx.font = 'bold 15px sans-serif'; ctx.fillText('9', player.x + player.width/2 - 4, player.y + 44); // Цифра 9
+            
+            ctx.fillStyle = '#fcd0a1'; let armX = player.facingLeft ? player.x - 6 : player.x + player.width - 2; ctx.fillRect(armX, player.y + 28, 8, 18); ctx.fillStyle = '#161616'; ctx.fillRect(armX, player.y + 24, 8, 6); // Руки
+            ctx.fillStyle = player.weapon === 'Лазер' ? '#00ffff' : '#555'; let gunW = 18; let gunX = player.facingLeft ? armX - gunW + 4 : armX; ctx.fillRect(gunX, player.y + 36, gunW, 6); // Оружие
+
+            ctx.fillStyle = '#5c6346'; let pantsY = player.y + 24 + shirtHeight; ctx.fillRect(player.x + 2, pantsY, player.width - 4, 12); // Шорты
+            ctx.fillStyle = '#fcd0a1'; ctx.fillRect(player.x + 4, pantsY + 12, 8, player.height - (shirtHeight + 36)); ctx.fillRect(player.x + player.width - 12, pantsY + 12, 8, player.height - (shirtHeight + 36)); // Ноги
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(player.x + 2, player.y + player.height - 6, 11, 7); ctx.fillRect(player.x + player.width - 13, player.y + player.height - 6, 11, 7); // Кроссовки
+            ctx.restore();
+
+            // ЗОМБИ
+            zombies.forEach(zombie => {
+                ctx.fillStyle = zombie.type === 'fast' ? '#ff3344' : '#47b814'; ctx.fillRect(zombie.x, zombie.y, zombie.width, zombie.height);
+                ctx.fillStyle = '#334455'; ctx.fillRect(zombie.x, zombie.y + 25, zombie.width, 35);
+                ctx.fillStyle = '#ffeb3b'; ctx.fillRect(zombie.x + 7, zombie.y + 15, 4, 4); ctx.fillRect(zombie.x + 22, zombie.y + 15, 4, 4);
+            });
+
+            bullets.forEach(bullet => { ctx.fillStyle = bullet.color; ctx.beginPath(); ctx.arc(bullet.x, bullet.y, bullet.size, 0, Math.PI*2); ctx.fill(); });
+            items.forEach(item => {
+                ctx.fillStyle = '#e67e22'; ctx.fillRect(item.x, item.y, item.width, item.height); ctx.strokeStyle = '#fff'; ctx.strokeRect(item.x, item.y, item.width, item.height);
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(item.type === 'Лазер' ? 'LZR' : 'AR', item.x + 4, item.y + 18);
+            });
+
+            ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(canvas.width/2 - 100, 20, 200, 10);
+            ctx.fillStyle = '#ff0055'; ctx.fillRect(canvas.width/2 - 100, 20, player.hp * 2, 10);
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(10, 8, 19, 0.9)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ff0055'; ctx.font = 'bold 32px sans-serif'; ctx.fillText('ИГРА ОКОНЧЕНА', canvas.width/2 - 130, canvas.height/2 - 20);
+                ctx.fillStyle = '#fff'; ctx.font = '18px sans-serif'; ctx.fillText(`Счет: ${score} очков`, canvas.width/2 - 50, canvas.height/2 + 15);
+                ctx.fillStyle = '#00c6ff'; ctx.fillText('Нажми кнопку "ОГОНЬ" для перезапуска', canvas.width/2 - 160, canvas.height/2 + 55);
+            }
+        }
+    </script>
+</body>
+</html>
